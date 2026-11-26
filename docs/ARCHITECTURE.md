@@ -1,70 +1,40 @@
 # Architecture
 
-Deep reference for the portfolio. Pair with [`../AGENTS.md`](../AGENTS.md) (the master guide) and [`STATE.md`](STATE.md) (current status). Verify against code before relying on any detail.
+One page, one scroll: **Day job** on paper turns into **Night builds** under a navy sky. Words are DOM; the sky, the marquee and the glass phone are a fixed three.js canvas behind them.
 
-## Render tree
+## Files
 
-```
-src/main.tsx                 React root: StrictMode > BrowserRouter (v7 future flags) > App
-└── src/App.tsx              AnimatePresence + Routes ("/" and "*" → Index); page transition
-    └── src/pages/Index.tsx  Gates <LoadingScreen> until done, calls useSiteMeta(),
-                             then renders the sections in a fading <motion.main>:
-        ├── Hero             #home
-        ├── SelectedWorks    #work
-        ├── RecentProjects   #recent-projects
-        ├── Stats            #stats
-        └── Contact          #contact
-```
-
-## Data flow (the important bit)
-
-Everything funnels through **[`src/lib/content.ts`](../src/lib/content.ts)**:
-
-```
-config  (the only block you normally edit)
-  │  name, initials, location, email, roles, eyebrow, description,
-  │  metaTitle, metaDescription, navLinks, socials, loadingWords, hlsSrc
-  ▼  (derived, do not hand-edit)
-PERSON · NAV_LINKS · LOADING_WORDS · SOCIALS · HLS_SRC · ACCENT_GRADIENT
-META {title, description}      ← auto-generated from config when blank
-GITHUB_URL                     ← from socials (fallback target for dead repo links)
-PROJECTS[] · RECENT_PROJECTS[] · STATS[]   ← content collections (edit freely)
-```
-
-Types: `Project {title, category, year, image, url, span, aspect}` · `RecentProject {title, description, tech, date, url, probe?}` · `Stat {value, label}` · `SocialLink {label, href}`.
-
-Components import these named exports; they never hardcode persona/copy.
-
-## Components (`src/components/`)
-
-| File | Role |
+| Path | What it does |
 | --- | --- |
-| `Hero.tsx` | Full-viewport `#home`: HLS video bg, floating navbar pill (logo + nav links + "Say hi"), GSAP entrance, 2s role cycling, dual CTAs, scroll cue. |
-| `SelectedWorks.tsx` | `#work` bento grid of `PROJECTS`. `ProjectCard` probes the image; on 404 → branded placeholder + link to `GITHUB_URL`. Halftone overlay, caption, gradient "View" hover label. |
-| `RecentProjects.tsx` | `#recent-projects` pill rows from `RECENT_PROJECTS` (stack chip · title · description · date · ↗). `ProjectRow` uses `probe` for the same 404 fallback. |
-| `Stats.tsx` | `#stats` three-up metrics band (`STATS`) with hairline dividers + accent underlines + staggered reveals. |
-| `Contact.tsx` | `#contact` footer: flipped HLS video, GSAP marquee, mailto CTA, `SOCIALS`, pulsing availability dot, `© {year} {name}`. |
-| `LoadingScreen.tsx` | Fixed overlay: rAF 0→100 counter (2.7s + 0.4s hold) **with a wall-clock safety timeout** so it can't hang in a backgrounded tab; rotating words; accent progress bar. |
+| `index.html` | Static title, description and OG/Twitter tags (crawlers don't run JS). |
+| `src/main.tsx` | Loads the font and global CSS, mounts `App`. |
+| `src/App.tsx` | Renders `DayNight`. |
+| `src/index.css` | Reset, base type, global focus ring. |
+| `src/content.ts` | **All copy and data**: `person`, `projects`, `milestones`, `secrets` (skills), `services`, `dayNight`. |
+| `src/components/icons.tsx` | `Chevron`. |
+| `src/daynight/DayNight.tsx` | The page: header, hero, Day job, Dusk, Ring, Services, Contact, Switch. Also computes `night`. Holds `Lines` (mask-rise reveal), `Fade`, `CopyEmail`, the `Optional` error boundary. |
+| `src/daynight/Ring.tsx` | Night builds: project cards on a CSS 3D ring turned by scroll, with name, line and link for the card in front. |
+| `src/daynight/Sky.tsx` | Lazy three.js canvas: `Backdrop` (sky shader), `Stars`, `Headline` (canvas-texture marquee), `Phone` (glass `MeshTransmissionMaterial` with a night glow), studio `Environment`. |
+| `src/daynight/daynight.css` | Tokens and all styles for the page. |
+| `public/work/` | Project screenshots. |
+| `public/resume/` | Web résumé, phone number removed. |
+| `public/og.png` | 1200×630 link-preview image. |
+| `parked/` | Rejected directions (Apple-style film, map journey, night park). Outside `src/`, so never built. |
 
-## Shared primitives & hooks
+## Data flow
 
-- `src/components/ui/GradientRing.tsx` — absolutely-positioned accent gradient border. Props: `rounded`, `inset`(px), `reveal` `"hover"|"always"`, `animated`, `glow`. Drop as first child of a `relative`/`group` element with a solid-bg sibling.
-- `src/components/ui/SectionHeader.tsx` — shared header (eyebrow rule + label, heading with one italic emphasis word, subtext, optional desktop CTA pill). External `ctaHref` opens in a new tab; `#anchor` smooth-scrolls.
-- `src/hooks/useHlsVideo.ts` — `useHlsVideo(src) → ref`; hls.js when supported, native HLS fallback; cleans up on unmount.
-- `src/hooks/useImageStatus.ts` — `useImageStatus(url?) → "idle"|"loading"|"ok"|"error"`; eager background probe powering the 404 fallback.
-- `src/hooks/useSiteMeta.ts` — sets `document.title`, `<meta name=description>`, and a runtime SVG favicon (initials + accent ring) from `META`/`PERSON`.
-- `src/lib/utils.ts` — `cn(...)` (clsx-lite) and `scrollToId(href)` (smooth scroll for nav anchors).
+1. **Scroll → `night`.** `DayNight` measures `#dusk` on every scroll and sets `night` (0→1, smoothstepped). `night > 0.5` sets `data-tone="night"`, which flips the CSS `--t-*` tokens.
+2. **`night` → 3D.** `Sky` reads `night` every frame: sky colours, star opacity, marquee colour, phone glow.
+3. **Sections → phone.** Each section has `data-anchor` (and `data-anchor-m` for narrow screens). `Phone` weights each anchor by how much of its section is on screen and damps towards the blend.
+4. **Scroll → ring.** `Ring` maps its own scroll progress through a spring to `rotateY`, and the nearest card becomes active.
 
-## Design system
+## Loading and failure
 
-- `src/index.css` — Google Fonts import; Tailwind layers; CSS vars `--bg 0 0% 4%`, `--surface 0 0% 8%`, `--text 0 0% 96%`, `--muted 0 0% 53%`, `--stroke 0 0% 12%`, `--accent 0 0% 96%`; utilities `.accent-gradient`, `.accent-gradient-animated`; keyframes `scroll-down`, `role-fade-in`, `gradient-shift`; custom scrollbar. Forced dark (`<html class="dark">`).
-- `tailwind.config.js` — maps tokens to `bg/surface/text-primary/muted/stroke/accent`, fonts `body`(Inter)/`display`(Instrument Serif), and the animations.
-- Accent gradient: `linear-gradient(90deg, #89AACC 0%, #4E85BF 100%)`.
+- `Sky` is `React.lazy`, so the words paint before three.js (about 250 KB gzipped) arrives.
+- `Sky` sits in `Optional`, an error boundary that renders nothing on failure: no WebGL, a blocked GPU or a failed download leaves a working page. The body background turns navy at night, so night text stays readable without the canvas.
+- The hero `h1` is visible text until `Sky` reports its first frame, then fades so the 3D marquee takes over.
 
-## Allowed import surface (keep TS strict happy)
+## Motion
 
-`react`, `framer-motion`, `gsap` + `gsap/ScrollTrigger`, and these `@/` modules only: `@/lib/content`, `@/lib/utils`, `@/hooks/useHlsVideo`, `@/hooks/useImageStatus`, `@/hooks/useSiteMeta`, `@/components/ui/GradientRing`, `@/components/ui/SectionHeader`. (`@gsap/react`/`useGSAP` is **not** installed — use `useEffect`/`useLayoutEffect` + `gsap.context().revert()`.)
-
-## Build & deploy
-
-`npm run build` = `tsc -b` (strict, all tsconfigs) then `vite build` → `dist/`. CI: [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs `npm ci` → build → copies `dist/index.html` to `dist/404.html` → uploads + deploys to Pages on push to `main`. `public/` files (e.g. `og.png`, `favicon.svg`) are served at the site root. Vite `base` is `/` (correct for a user site at the domain root).
+- `MotionConfig reducedMotion="user"` disables transform animations for people who ask for less motion. JS scrolls use `behavior: "auto"` then, and the phone stops drifting.
+- Reveals: `Lines` (parent `whileInView` + child variants) and `Fade`. The switch knob is a spring that stretches with its own velocity.

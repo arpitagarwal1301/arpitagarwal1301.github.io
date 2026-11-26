@@ -1,16 +1,10 @@
-import { AnimatePresence } from "framer-motion";
-import { Routes, Route, useLocation } from "react-router-dom";
-import Index from "./pages/Index";
+import DayNight from "./daynight/DayNight";
 
+/** One page: Day job by day, Night builds by night. Earlier directions live in /parked, outside the build. */
 export default function App() {
-  const location = useLocation();
-
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<Index />} />
-        <Route path="*" element={<Index />} />
-      </Routes>
-    </AnimatePresence>
+    <div id="top">
+      <DayNight />
+    </div>
   );
 }

@@ -3,45 +3,44 @@
 > Living status doc — the "where things stand" handoff for the next agent/session.
 > **Keep this updated when you finish work.** Verify against `git log` + the code; treat dates as written, not current.
 
-_Last updated: 2026-06-28_
+_Last updated: 2026-11-26_
 
-## Status: ✅ built, deployed, live
+## Status: 🚧 revamp on branch `revamp` (nothing committed yet; `main` and the live site are untouched)
 
-- **Live:** https://arpitagarwal1301.github.io (GitHub Pages via Actions; HTTPS; `404.html` SPA fallback).
-- **Repo:** `arpitagarwal1301/arpitagarwal1301.github.io`, default branch `main`. Push to `main` auto-deploys.
-- `npm run build` green; no console errors in the browser.
-- Sections live: Hero → SelectedWorks → RecentProjects → Stats → Contact. (The old "Visual Playground"/Explorations section was **removed**.)
-
-### Content currently shipped
-- **Persona:** Arpit Agarwal · India · arpitvinshu@gmail.com · roles cycle `Creative / Fullstack / Founder / Scholar` (see TODO 3).
-- **Featured (`PROJECTS`):** PermissionPilot (`docs/hero.svg`), hoverask, wardlume (banner svg), linkedinbot.
-- **Recent (`RECENT_PROJECTS`):** hoverask, wardlume, PermissionPilot, linkedinbot, socialhunter, MySmsApp.
-- **Stats:** 12+ Years · 10+ Projects · 100% Satisfied.
-- **Socials:** Twitter `@ArpitVinshu`, LinkedIn `in/arpitagarwal1301`, GitHub (Dribbble removed).
-- **OG/social preview:** `public/og.png` + static tags in `index.html`; README banner `docs/preview.png` (source `docs/preview.svg`).
+- **Live (`main`):** still the old template site at https://arpitagarwal1301.github.io.
+- **`revamp`:** the "Day job / Night builds" page is the whole site. Template code, Tailwind, GSAP, hls.js and the router are gone. `npm run build` is green.
+- **Sections:** hero (text headline that hands over to a 3D marquee behind a glass phone) → Day job (skills, résumé download, timeline) → Dusk (sky turns) → Night builds (3D ring of projects) → Work with me (4 services) → Contact (availability line, Email me, copyable address, LinkedIn, GitHub).
+- **Calls to action:** "Start a project" (header and hero) scrolls to `#contact`. Contact offers `mailto:` with a subject, plus the address as a long-pressable link and a Copy button (Clipboard API, then `execCommand`, then select-for-manual-copy).
+- **Résumé:** `public/resume/Arpit_Agarwal_Resume.pdf` is the 2026 Android résumé with the phone number removed (PyMuPDF redaction from `../ai-projects/cv/resumes/`). Regenerate it the same way when the résumé changes.
+- **Resilience:** `Sky` is lazy and inside an error boundary; tested with WebGL disabled (text headline stays, night background still turns navy).
+- **Link preview:** new `public/og.png` (1200×630) and freelance-leaning description in `index.html`.
+- **Parked directions:** moved out of the build to `parked/` (`apple-style/`, `drive-and-park/` with the map journey, night park and their models).
+- **Product brief:** `PRODUCT.md`. Positioning: freelance/consulting first, tool users second, a small résumé presence.
+- **Inspiration study:** daikifujita.com was cloned for study only in `../ai-website-cloner` (branch `study/daikifujita`). Never copy its code or assets here.
 
 ## Open TODOs
 
-1. **Make `linkedinbot` public** (review for secrets/.env first). It's private now, so its card shows the **placeholder + profile-redirect fallback**; going public makes the real image (`public/screenshots/landing.png`) and repo links resolve automatically — no code change. (`BlasterApp` is also private if you ever feature it.)
-2. **(Optional) Node 22 in CI** — `.github/workflows/deploy.yml` uses `node-version: 20`; runners warn it's deprecated. Bump to `22` to silence (deploy still succeeds today).
-3. **(Optional) Align hero roles** — `config.roles` still reads `Creative / Fullstack / Founder / Scholar`; consider matching the new positioning, e.g. `Android / macOS / AI / Fullstack`.
-4. **OG cache** — if the link was shared before OG tags went live, refresh previews once via LinkedIn Post Inspector / X Card Validator / Facebook Sharing Debugger.
-5. **(Optional) Add a personal website link** to `config.socials` if/when one exists.
+1. **User to confirm copy:** the `services` items and the availability line in `src/content.ts` are first drafts ("Taking on one freelance project at a time. I reply within a day.").
+2. Real-device check: smoothness of the glass phone on a mid-range Android, and reduced-motion behaviour.
+3. Commit `revamp`, review, then merge to `main` to go live.
+4. (Optional) Delete `parked/` once nobody wants the old directions.
+5. (Optional) Analytics, to see whether visitors reach Contact.
+6. (Optional) Bump CI to Node 22 in `.github/workflows/deploy.yml`.
 
 ## Key decisions & rationale
 
-- **One-file config (`src/lib/content.ts`)** — single place to rebrand; initials, tab title, favicon, and meta all derive from it.
-- **Image-probe 404 fallback (`useImageStatus`)** — reliable client-side way to avoid broken images + dead links for private/unreachable repos; self-heals when public. Chosen over cross-origin `fetch` (CORS makes 404 detection unreliable).
-- **Runtime meta + favicon (`useSiteMeta`) AND static OG tags (`index.html`)** — runtime for live UX; static because social crawlers don't run JS.
-- **GitHub Pages via Actions** (not branch deploy) — standard for a Vite SPA; Vite `base` stays `/` because it's a user site at the domain root.
-- **LoadingScreen wall-clock safety timeout** — rAF pauses entirely in a backgrounded tab; a `setTimeout` guarantees the intro completes.
-- **Banner/OG image** is an SVG hero mockup rendered to PNG with `rsvg-convert` (kept as `docs/preview.svg`).
+- **Words in `src/content.ts`, layout in `src/daynight/`.** New projects or services are data, not code.
+- **Text before 3D.** three.js is about 250 KB gzipped, so the page never depends on it: lazy load, error boundary, real `h1`.
+- **"Start a project" scrolls to Contact instead of opening mail.** `mailto:` silently does nothing on devices without a mail app.
+- **Static OG tags in `index.html`.** Social crawlers don't run JS.
+- **GitHub Pages via Actions**, Vite `base` `/` (user site at the domain root).
 
 ## Conventions & preferences (enforced)
 
 - **Never** add a `Co-Authored-By: Claude` trailer to commits/PRs.
 - **Commit/push only when the user asks.**
-- Strict TS (no unused imports/vars). 2-space, double quotes, named components, `@/` alias.
+- **Never publish the phone number.**
+- Strict TS (no unused imports/vars). 2-space, double quotes, named components.
 
 ## Resuming on a new machine / agent
 

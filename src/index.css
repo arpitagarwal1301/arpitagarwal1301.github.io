@@ -1,116 +1,119 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@1&display=swap");
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  :root {
-    --bg: 0 0% 4%;
-    --surface: 0 0% 8%;
-    --text: 0 0% 96%;
-    --muted: 0 0% 53%;
-    --stroke: 0 0% 12%;
-    --accent: 0 0% 96%;
-
-    --font-body: "Inter", sans-serif;
-    --font-display: "Instrument Serif", serif;
-  }
-
-  * {
-    border-color: hsl(var(--stroke));
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  body {
-    @apply bg-bg text-text-primary font-body antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
-
-  ::selection {
-    background: rgba(137, 170, 204, 0.3);
-    color: hsl(var(--text));
-  }
+:root {
+  --bg: #fafbfa;
+  --ink: #0f1311;
+  --mute: #59615c;
+  --line: rgba(15, 19, 17, 0.1);
+  --green: #0a7a3d;
+  --green-deep: #076231;
+  --wash: #ddf1e3;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --page: min(1080px, 100% - 44px);
+  --ph: min(62svh, 640px);
+  --ww: min(50vw, 800px);
 }
 
-@layer utilities {
-  .accent-gradient {
-    background: linear-gradient(90deg, #89aacc 0%, #4e85bf 100%);
-  }
-
-  .accent-gradient-animated {
-    background: linear-gradient(90deg, #89aacc 0%, #4e85bf 50%, #89aacc 100%);
-    background-size: 200% 100%;
-  }
-
-  .font-display {
-    font-family: var(--font-display);
-  }
-
-  .font-body {
-    font-family: var(--font-body);
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
 }
 
-/* ── Custom keyframes ─────────────────────────────────────────── */
-@keyframes scroll-down {
-  0% {
-    transform: translateY(-100%);
-  }
-  100% {
-    transform: translateY(200%);
-  }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 52px;
 }
 
-@keyframes role-fade-in {
-  0% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Google Sans Flex Variable", -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-optical-sizing: auto;
+  font-size: 17px;
+  line-height: 1.47;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
-@keyframes gradient-shift {
-  0% {
-    background-position: 0% 50%;
+::selection {
+  background: #bfeacd;
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+}
+
+/* ── Shared controls ─────────────────────────────────────────────────── */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--green);
+  color: #fff;
+  border-radius: 980px;
+  padding: 11px 22px;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 200ms ease, transform 160ms var(--ease-out);
+}
+.pill:active {
+  transform: scale(0.97);
+}
+.pill--sm {
+  padding: 5px 13px;
+  font-size: 13px;
+}
+.pill--lg {
+  padding: 15px 30px;
+  font-size: 19px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 19px;
+  font-weight: 500;
+}
+.chev {
+  width: 11px;
+  height: 11px;
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover {
+    background: var(--green-deep);
   }
-  50% {
-    background-position: 100% 50%;
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
-  100% {
-    background-position: 0% 50%;
+  .link:hover .chev {
+    transform: translateX(3px);
   }
-}
-
-.animate-scroll-down {
-  animation: scroll-down 1.5s ease-in-out infinite;
-}
-
-.animate-role-fade-in {
-  animation: role-fade-in 0.4s ease-out;
-}
-
-.animate-gradient-shift {
-  animation: gradient-shift 6s ease infinite;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: hsl(var(--bg));
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--stroke));
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted));
 }
