@@ -4,7 +4,7 @@
 > `CLAUDE.md` imports this file; `.cursorrules` points here. Keep this the single source of truth.
 
 **What:** A single-page portfolio for **Arpit Agarwal**, Android engineer taking freelance work, with Mac and AI products of his own. The page scrolls from **Day job** (paper) to **Night builds** (navy sky), with a 3D glass phone that follows the reader.
-**Live:** https://arpitagarwal1301.github.io · **Repo:** https://github.com/arpitagarwal1301/arpitagarwal1301.github.io
+**Live:** https://arpit.shipronin.com · **Repo:** https://github.com/arpitagarwal1301/arpitagarwal1301.github.io
 
 ---
 

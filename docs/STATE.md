@@ -7,7 +7,7 @@ _Last updated: 2026-11-26_
 
 ## Status: 🚧 revamp on branch `revamp` (nothing committed yet; `main` and the live site are untouched)
 
-- **Live (`main`):** still the old template site at https://arpitagarwal1301.github.io.
+- **Live (`main`):** the Day job / Night builds page, served at https://arpit.shipronin.com.
 - **`revamp`:** the "Day job / Night builds" page is the whole site. Template code, Tailwind, GSAP, hls.js and the router are gone. `npm run build` is green.
 - **Sections:** hero (text headline that hands over to a 3D marquee behind a glass phone) → Day job (skills, résumé download, timeline) → Dusk (sky turns) → Night builds (3D ring of projects) → Work with me (4 services) → Contact (availability line, Email me, copyable address, LinkedIn, GitHub).
 - **Calls to action:** "Start a project" (header and hero) scrolls to `#contact`. Contact offers `mailto:` with a subject, plus the address as a long-pressable link and a Copy button (Clipboard API, then `execCommand`, then select-for-manual-copy).

@@ -5,7 +5,7 @@
 
 export const person = {
   name: "Arpit Agarwal",
-  email: "arpitvinshu@gmail.com",
+  email: "hello@shipronin.com",
   github: "https://github.com/arpitagarwal1301",
   linkedin: "https://www.linkedin.com/in/arpitagarwal1301",
   // A web copy of the résumé without the phone number. Regenerate it whenever the résumé changes.

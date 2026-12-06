@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://arpitagarwal1301.github.io"><img src="https://img.shields.io/badge/live-arpitagarwal1301.github.io-89AACC?style=flat-square" alt="Live site"></a>
+  <a href="https://arpit.shipronin.com"><img src="https://img.shields.io/badge/live-arpit.shipronin.com-89AACC?style=flat-square" alt="Live site"></a>
   <a href="https://github.com/arpitagarwal1301/arpitagarwal1301.github.io/actions/workflows/deploy.yml"><img src="https://img.shields.io/github/actions/workflow/status/arpitagarwal1301/arpitagarwal1301.github.io/deploy.yml?branch=main&style=flat-square&label=deploy" alt="Deploy status"></a>
   <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square" alt="React 18">
   <img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square" alt="Vite 6">
