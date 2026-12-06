@@ -34,7 +34,7 @@ A senior Android engineer with 10+ years in product companies who also designs a
 
 - One uncluttered page is the stated preference ("keep it non cluttered").
 - It must be catchy, with a clear wow factor, and a founder or developer must understand who Arpit is and what he does at a glance (stated after the first design round, which he found flat). Simple is fine; forgettable is not.
-- Contact is by email (arpitvinshu@gmail.com). No phone number on the site.
+- Contact is by email (hello@shipronin.com). No phone number on the site.
 - Lenskart work is described at a high level only: role, team-lead scope, and areas owned. No metrics, scale figures, or payment-provider specifics from the résumé.
 - linkedinbot is dropped from the site.
 - The old site's stats ("12+ years", "10+ projects", "100% satisfied clients") were template clutter and are not facts. Experience is "10+ years".
