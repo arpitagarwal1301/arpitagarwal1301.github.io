@@ -18,7 +18,7 @@ One page, one scroll: **Day job** on paper turns into **Night builds** under a n
 | `src/daynight/daynight.css` | Tokens and all styles for the page. |
 | `public/work/` | Project screenshots. |
 | `public/resume/` | Web résumé, phone number removed. |
-| `public/og.png` | 1200×630 link-preview image. |
+| `public/og.jpg` | 1200×630 link-preview image (JPEG, kept under 300 KB for WhatsApp). |
 | `parked/` | Rejected directions (Apple-style film, map journey, night park). Outside `src/`, so never built. |
 
 ## Data flow

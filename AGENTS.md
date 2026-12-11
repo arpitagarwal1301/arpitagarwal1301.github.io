@@ -37,7 +37,7 @@ npm run typecheck  # tsc -b --noEmit
 
 All copy lives in **[`src/content.ts`](src/content.ts)**: `person` (name, email, GitHub, LinkedIn, résumé path, headline, intro), `projects` (the Night builds ring, any number), `milestones`, `secrets` (shown as skills), `services` (what clients can hire for, plus the availability line) and `dayNight` (section copy). Change words there, not in components. Add a project by adding an entry and a screenshot in `public/work/`.
 
-The browser title, description and link-preview (OG/Twitter) tags are static in [`index.html`](index.html), because crawlers don't run JS. The preview image is `public/og.png`.
+The browser title, description and link-preview (OG/Twitter) tags are static in [`index.html`](index.html), because crawlers don't run JS. The preview image is `public/og.jpg` (JPEG keeps it under WhatsApp's ~600 KB preview limit).
 
 ## Architecture at a glance
 
