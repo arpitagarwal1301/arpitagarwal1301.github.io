@@ -30,6 +30,17 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: "slopsensei",
+    name: "Slop Sensei",
+    line: "The code your AI wrote, taught back to you out loud.",
+    kind: "desktop",
+    image: "/work/slopsensei-lesson.webp",
+    platform: "VS Code and JetBrains plugin",
+    version: "0.8",
+    released: "December 2026",
+    href: "https://slopsensei.shipronin.com",
+  },
+  {
     id: "knowit",
     name: "Know It",
     line: "The answer a YouTube title is hiding, in one line.",
