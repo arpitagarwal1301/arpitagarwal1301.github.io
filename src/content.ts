@@ -38,7 +38,7 @@ export const projects: Project[] = [
     platform: "Chrome extension",
     version: "1.2",
     released: "November 2026",
-    href: "https://getknowit.github.io",
+    href: "https://knowit.shipronin.com",
   },
   {
     id: "wardlume",
@@ -49,7 +49,7 @@ export const projects: Project[] = [
     platform: "macOS, Swift",
     version: "1.9",
     released: "October 2026",
-    href: "https://wardlume.github.io",
+    href: "https://wardlume.shipronin.com",
   },
   {
     id: "quickcrate",
