@@ -7,8 +7,6 @@ import { contact, hints, more, person } from "../content";
 import { MIRROR, VERT } from "./shaders";
 import { DOORS, LAST_STOP, LEG, point } from "./timeline";
 
-/** Stills of the products: what a screen shows until its clip has loaded. Clips are the same name with .mp4. */
-const STILLS = ["ward", "slop", "know", "hoverask", "quickcrate-home", "quickcrate-cart", "quickcrate-done"];
 const FONT = '"Archivo Variable",sans-serif';
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -37,10 +35,11 @@ interface Screen {
   tint: number[];
   gain: number;
   /** Picture the keys mirror, the part of it in view, and its size. */
-  src: () => HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
+  src: () => HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | undefined;
   crop: number[];
   dim: Point;
-  key?: string;
+  /** Fetches its pictures and clip. Called once, shortly before it is needed. */
+  load?: () => void;
   mesh?: T.Mesh<T.ShapeGeometry, T.MeshBasicMaterial>;
   vid?: HTMLVideoElement;
 }
@@ -70,19 +69,13 @@ interface Options {
 /** Draws the sea of keys, the products standing in it, and everything that moves them. Throws if there is no WebGL. */
 export async function startScene({ canvas, signal, stop, onReshape }: Options) {
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
-  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches,
-    pics: Record<string, HTMLImageElement> = {};
-  await Promise.all([
-    ...STILLS.map(async (k) => {
-      const i = new Image();
-      i.src = `/media/${k}.jpg`;
-      await i.decode();
-      pics[k] = i;
-    }),
-    Promise.race([
-      Promise.all([500, 600, 800].map((w) => document.fonts.load(`${w} 60px ${FONT}`))),
-      new Promise((r) => setTimeout(r, 3500)),
-    ]),
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  /* phones and tablets get a lighter scene: simpler keys, fewer pixels, cheaper lens, smaller clips */
+  const lean = matchMedia("(pointer:coarse)").matches;
+  /* the first screen is words made of keys, so the font is all it waits for. Pictures and clips come later, as needed */
+  await Promise.race([
+    Promise.all([500, 600, 800].map((w) => document.fonts.load(`${w} 60px ${FONT}`))),
+    new Promise((r) => setTimeout(r, 3500)),
   ]);
   if (signal.aborted) return;
 
@@ -135,7 +128,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
   }
   const sun = new T.DirectionalLight("#fff3e2", 2.6);
   sun.position.set(-62, 66, 58);
-  sun.castShadow = true;
+  sun.castShadow = !lean;
   sun.shadow.mapSize.set(tall ? 1024 : 2048, tall ? 1024 : 2048);
   sun.shadow.bias = -0.0012;
   sun.shadow.normalBias = 0.04;
@@ -145,6 +138,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
   /* ---------- one keycap ---------- */
   const GLYPH = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]()<>/;=+*&#?"],
     glyphOf = new Uint8Array(COUNT);
+  /* m: steps in each rounded corner. Without any, the key is a plain bevelled block, for small screens */
   function keyGeo(m: number) {
     const ring = (s: number, r: number) => {
       const o: Point[] = [];
@@ -152,21 +146,28 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
         const cx = [1, -1, -1, 1][c] * (s - r),
           cy = [1, 1, -1, -1][c] * (s - r);
         for (let i = 0; i <= m; i++) {
-          const a = ((c + i / m) * Math.PI) / 2;
-          o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+          const a = ((c + (m ? i / m : 0.5)) * Math.PI) / 2,
+            R = m ? r : 0;
+          o.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]);
         }
       }
       return o;
     };
-    const K = [
-        [-1.8, 0.475, 0.07],
-        [0.36, 0.408, 0.12],
-        [0.46, 0.392, 0.125],
-        [0.5, 0.365, 0.12],
-        [0.492, 0.31, 0.11],
-        [0.468, 0.16, 0.07],
-      ],
-      n = 4 * (m + 1),
+    const K = !m
+      ? [
+          [-1.8, 0.45, 0],
+          [0.42, 0.4, 0],
+          [0.5, 0.345, 0],
+        ]
+      : [
+          [-1.8, 0.475, 0.07],
+          [0.36, 0.408, 0.12],
+          [0.46, 0.392, 0.125],
+          [0.5, 0.365, 0.12],
+          [0.492, 0.31, 0.11],
+          [0.468, 0.16, 0.07],
+        ];
+    const n = 4 * (m + 1),
       pa: number[] = [],
       top: number[] = [],
       ix: number[] = [];
@@ -174,10 +175,10 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
       const a = ring(k[1], k[2]);
       for (let i = 0; i < n; i++) {
         pa.push(...a[i], k[0]);
-        top.push(j >= 2 ? 1 : 0);
+        top.push(j >= (m ? 2 : 1) ? 1 : 0);
       }
     });
-    pa.push(0, 0, 0.452);
+    pa.push(0, 0, m ? 0.452 : 0.5);
     top.push(1);
     pa.push(0, 0, -1.8);
     top.push(0);
@@ -197,6 +198,12 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     g.setIndex(ix);
     g.setAttribute("position", new T.Float32BufferAttribute(pa, 3));
     g.computeVertexNormals();
+    if (!m) {
+      /* keep the plain key's face flat, so it still mirrors the screen */
+      const p = g.attributes.position,
+        N = g.attributes.normal;
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0.45) N.setXYZ(i, 0, 0, 1);
+    }
     g.setAttribute("aTop", new T.Float32BufferAttribute(top, 1));
     const cell = new Float32Array(COUNT * 2),
       rnd = new Float32Array(COUNT * 4),
@@ -337,8 +344,11 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
   };
 
   /* ---------- the pool under the keys ---------- */
-  const PX = GW * 2,
-    PY = GH * 2,
+  /* points per key. Waves cross one point a step, so half the points take half the steps */
+  const RES = lean ? 1 : 2,
+    STEP = 1 / (45 * RES),
+    PX = GW * RES,
+    PY = GH * RES,
     h0 = new Float32Array(PX * PY),
     h1 = new Float32Array(PX * PY),
     lit = new Float32Array(PX * PY),
@@ -350,9 +360,9 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     hb = h1,
     still = 0;
   const poke = (x: number, y: number, r: number, f: number, l = 0) => {
-    const cx = (x + GW / 2) * 2,
-      cy = (y + GH / 2) * 2,
-      R = r * 2,
+    const cx = (x + GW / 2) * RES,
+      cy = (y + GH / 2) * RES,
+      R = Math.max(0.8, r * RES),
       a = Math.max(1, Math.floor(cx - R * 2)),
       b = Math.min(PX - 2, Math.ceil(cx + R * 2)),
       c = Math.max(1, Math.floor(cy - R * 2)),
@@ -389,7 +399,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     let s = 0;
     for (let j = -2; j <= 2; j++)
       for (let i = -2; i <= 2; i++)
-        s += ha[Math.round((Y0 - 1.5 + GH / 2) * 2 + j) * PX + Math.round(clamp((x + GW / 2) * 2 + i, 1, PX - 2))];
+        s += ha[Math.round((Y0 - 1.5 + GH / 2) * RES + j) * PX + Math.round(clamp((x + GW / 2) * RES + i, 1, PX - 2))];
     return s / 25;
   };
 
@@ -433,7 +443,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     uY0: { value: Y0 },
     uFar: { value: 0 },
   };
-  const geo = keyGeo(tall ? 1 : 2),
+  const geo = keyGeo(lean ? 0 : tall ? 1 : 2),
     matl = new T.MeshStandardMaterial({ color: "#fff", roughness: 0.5, metalness: 0, envMapIntensity: 0.75 });
   matl.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
@@ -539,6 +549,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     roughness: 0.34,
     envMapIntensity: 1.1,
   });
+  let now_: Screen | null = null;
   const slab = (
     grp: T.Group,
     w: number,
@@ -572,12 +583,20 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     grp.add(body, m);
     return m;
   };
-  const still_ = (k: string) => {
-    const t = new T.Texture(pics[k]);
+  /* a picture that fills in once it has loaded */
+  const picture = () => {
+    const t = new T.Texture();
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
-    t.needsUpdate = true;
     return t;
+  };
+  const fetchPicture = async (k: string, t: T.Texture) => {
+    const i = new Image();
+    i.src = `/media/${k}.webp`;
+    await i.decode();
+    t.image = i;
+    t.needsUpdate = true;
+    return i;
   };
   const FULL = [0, 0, 1, 1];
   const screen = (w: number, dim: Point, src: Screen["src"], tint: number[], gain: number, crop = FULL): Screen => {
@@ -589,10 +608,21 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     return { g, W, H: (W * dim[1] * crop[3]) / (dim[0] * crop[2]), src, crop, dim, tint, gain };
   };
   /* a product clip: its still first, the video once it has loaded. `phoneCrop` is the part shown on tall windows */
-  const film = (key: string, w: number, dim: Point, tint: number[], gain: number, phoneCrop = FULL) => {
-    const s: Screen = screen(w, dim, () => s.vid ?? pics[key], tint, gain, tall ? phoneCrop : FULL);
-    s.key = key;
-    s.mesh = slab(s.g, s.W, s.H, 1, still_(key), s.crop);
+  const film = (key: string, w: number, dim: Point, tint: number[], gain: number, clip = true, phoneCrop = FULL) => {
+    let still: HTMLImageElement | undefined;
+    const t = picture(),
+      s: Screen = screen(w, dim, () => s.vid ?? still, tint, gain, tall ? phoneCrop : FULL);
+    s.mesh = slab(s.g, s.W, s.H, 1, t, s.crop);
+    s.load = async () => {
+      try {
+        still = await fetchPicture(key, t);
+        if (signal.aborted) return;
+        if (now_ === s) soak(s);
+        if (clip) await startClip(s, `/media/${key}${lean ? "-small" : ""}.mp4`);
+      } catch (error) {
+        if (!signal.aborted) console.warn(`Could not load the ${key} clip.`, error);
+      }
+    };
     return s;
   };
   /* Permission Pilot's own window, redrawn sharp so it can be used here */
@@ -717,32 +747,38 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     ptex.needsUpdate = true;
   };
   wizard(0);
-  const WARD = film("ward", 47, [1360, 768], [40, 220, 130], 2.6, [0.1, 0, 0.8, 1]),
+  const WARD = film("ward", 47, [1360, 768], [40, 220, 130], 2.6, true, [0.1, 0, 0.8, 1]),
     SLOP = film("slop", 35, [1112, 860], [255, 90, 40], 3.4),
     KNOW = film("know", 43, [1280, 800], [120, 200, 60], 1.5),
-    HOVER = film("hoverask", 41, [1280, 832], [60, 190, 200], 1.6),
+    HOVER = film("hoverask", 41, [1280, 832], [60, 190, 200], 1.6, false),
     PILOT = screen(36, [PW, PH], () => pc, [255, 255, 255], 0.8);
   const pilotFace = (PILOT.mesh = slab(PILOT.g, PILOT.W, PILOT.H, 1.1, ptex));
   /* QuickCrate runs on a phone, so it stands there as phones */
   const trio = cv(1728, 1200, (x) => {
       x.fillStyle = "#120d0b";
       x.fillRect(0, 0, 1728, 1200);
-      ["quickcrate-home", "quickcrate-cart", "quickcrate-done"].forEach((k, i) =>
-        x.drawImage(pics[k], i * 594, 0, 540, 1200),
-      );
     }),
-    CRATE = screen(40, [1728, 1200], () => trio, [255, 170, 130], 0.8);
-  {
-    const u = CRATE.W / 1728;
-    ["quickcrate-home", "quickcrate-cart", "quickcrate-done"].forEach((k, i) =>
-      slab(CRATE.g, 540 * u, CRATE.H, 1.15, still_(k), FULL, 0.34, (i * 594 + 270 - 864) * u),
-    );
-  }
+    CRATE = screen(40, [1728, 1200], () => trio, [255, 170, 130], 0.8),
+    phones = ["quickcrate-home", "quickcrate-cart", "quickcrate-done"].map((k, i) => {
+      const u = CRATE.W / 1728,
+        t = picture();
+      slab(CRATE.g, 540 * u, CRATE.H, 1.15, t, FULL, 0.34, (i * 594 + 270 - 864) * u);
+      return { k, t };
+    });
+  CRATE.load = () =>
+    phones.forEach(async ({ k, t }, i) => {
+      try {
+        trio.getContext("2d")!.drawImage(await fetchPicture(k, t), i * 594, 0, 540, 1200);
+        if (now_ === CRATE) soak(CRATE);
+      } catch (error) {
+        console.warn(`Could not load ${k}.`, error);
+      }
+    });
   const soak = (s: Screen) => {
     const i = s.src(),
       [w, h] = s.dim,
       c = s.crop;
-    if (i instanceof HTMLVideoElement && i.readyState < 2) return;
+    if (!i || (i instanceof HTMLVideoElement && i.readyState < 2)) return;
     x1.globalCompositeOperation = x2.globalCompositeOperation = "source-over";
     x1.drawImage(i, c[0] * w, (1 - c[1] - c[3]) * h, c[2] * w, c[3] * h, 0, 0, 160, 100);
     x2.drawImage(r1, 0, 0, 16, 10);
@@ -767,42 +803,50 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
   );
   halo.rotation.x = Math.PI / 2 - LEAN;
   sc.add(halo);
-  /* the real clips load after the first frame; the stills stand in until then */
-  const load = async (s: Screen) => {
-    try {
-      const u = URL.createObjectURL(await (await fetch(`/media/${s.key}.mp4`, { signal })).blob()),
-        v = document.createElement("video");
-      signal.addEventListener("abort", () => {
-        v.pause();
-        URL.revokeObjectURL(u);
-      });
-      v.muted = v.loop = v.playsInline = true;
-      v.setAttribute("muted", "");
-      v.setAttribute("playsinline", "");
-      v.src = u;
-      await new Promise((r, j) => {
-        v.onloadeddata = r;
-        v.onerror = j;
-        v.load();
-      });
-      const t = new T.VideoTexture(v),
-        m = s.mesh!.material;
-      t.colorSpace = T.SRGBColorSpace;
-      s.vid = v;
-      m.map = t;
-      m.needsUpdate = true;
-    } catch (error) {
-      /* the still stays up */
-      if (!signal.aborted) console.warn(`Could not play the ${s.key} clip.`, error);
-    }
+  const startClip = async (s: Screen, url: string) => {
+    const u = URL.createObjectURL(await (await fetch(url, { signal })).blob()),
+      v = document.createElement("video");
+    signal.addEventListener("abort", () => {
+      v.pause();
+      URL.revokeObjectURL(u);
+    });
+    v.muted = v.loop = v.playsInline = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+    v.src = u;
+    await new Promise((r, j) => {
+      v.onloadeddata = r;
+      v.onerror = j;
+      v.load();
+    });
+    const t = new T.VideoTexture(v),
+      m = s.mesh!.material;
+    t.colorSpace = T.SRGBColorSpace;
+    s.vid = v;
+    m.map = t;
+    m.needsUpdate = true;
+  };
+  /* what stands at a stop, so the next one can be fetched while this one is on screen */
+  const loaded = new Set<Screen>();
+  const prepare = (k: number) => {
+    const at = [[WARD], [WARD], [WARD], [SLOP], [KNOW], [], [], [CRATE, HOVER], []];
+    [...at[k], ...(at[k + 1] ?? [])].forEach((s) => {
+      if (loaded.has(s)) return;
+      loaded.add(s);
+      s.load?.();
+    });
   };
 
   /* ---------- lens ---------- */
-  const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }),
+  const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: lean ? 2 : 4 }),
     comp = new EffectComposer(ren, rt);
   comp.addPass(new RenderPass(sc, cam));
   const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.34, 0.75, 0.85);
+  bloom.enabled = !lean;
   comp.addPass(bloom);
+  const BLUR = lean ? 10 : 22,
+    RAYS = lean ? 12 : 30,
+    FADE = lean ? 0.891 : 0.955;
   const lens = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
@@ -818,8 +862,8 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     fragmentShader: `varying vec2 v;uniform sampler2D tDiffuse;uniform vec2 r,gp;uniform float f,lo,t,lt,ga;
  float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
  vec3 tm(vec3 c){float p=max(c.r,max(c.g,c.b));const float s=.78;if(p<s)return c;float n=1.-(1.-s)*(1.-s)/(p+1.-2.*s);c*=n/p;return mix(c,vec3(n),1.-1./(.15*(p-n)+1.));}
- void main(){float b=f*mix(smoothstep(.1,.62,abs(v.y-.5)),.9*smoothstep(.26,-.06,v.y),lo);vec3 c=vec3(0.);if(b>.002){float w=0.;for(int i=0;i<22;i++){float a=float(i)*2.39996,q=sqrt((float(i)+.5)/22.);vec2 o=vec2(cos(a),sin(a))*q*b*vec2(r.y/r.x,1.)*.016;vec3 s=texture2D(tDiffuse,v+o).rgb;float k=1.+dot(s,vec3(.6));c+=s*k;w+=k;}c/=w;}else c=texture2D(tDiffuse,v).rgb;
- if(ga>.01){vec3 g=vec3(0.);float k=1.,j=h(v*r+t);for(int i=0;i<30;i++){vec2 u=mix(v,gp,(float(i)+j)/30.*.82);vec3 s=texture2D(tDiffuse,u).rgb;g+=max(s-vec3(.2),0.)*k;k*=.955;}c+=g/30.*ga*1.2;}
+ void main(){float b=f*mix(smoothstep(.1,.62,abs(v.y-.5)),.9*smoothstep(.26,-.06,v.y),lo);vec3 c=vec3(0.);if(b>.002){float w=0.;for(int i=0;i<${BLUR};i++){float a=float(i)*2.39996,q=sqrt((float(i)+.5)/${BLUR}.);vec2 o=vec2(cos(a),sin(a))*q*b*vec2(r.y/r.x,1.)*.016;vec3 s=texture2D(tDiffuse,v+o).rgb;float k=1.+dot(s,vec3(.6));c+=s*k;w+=k;}c/=w;}else c=texture2D(tDiffuse,v).rgb;
+ if(ga>.01){vec3 g=vec3(0.);float k=1.,j=h(v*r+t);for(int i=0;i<${RAYS};i++){vec2 u=mix(v,gp,(float(i)+j)/${RAYS}.*.82);vec3 s=texture2D(tDiffuse,u).rgb;g+=max(s-vec3(.2),0.)*k;k*=${FADE};}c+=g/${RAYS}.*ga*1.2;}
  vec2 d=(v-.5)*vec2(1.,.85);c*=mix(1.-dot(d,d)*mix(1.25,.8,lo),1.-dot(d,d)*.4,lt);c=tm(c);c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(h(v*r+t)-.5)*.016;gl_FragColor=vec4(c,1.);}`,
   });
   comp.addPass(lens);
@@ -1117,7 +1161,6 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     nd = new T.Vector2(),
     ptr = { x: 0, y: 0, on: false, moved: false };
   let stopNow = 0,
-    now_: Screen | null = null,
     riseNow = 0,
     lastCell: Point | null = null,
     sec = 0,
@@ -1363,7 +1406,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     last = n;
     const K = (v: number) => (first || calm ? 1 : 1 - Math.exp(-v * dt));
     steer(n, dt, first);
-    stopNow = goal ?? at_;
+    if (stopNow !== (stopNow = goal ?? at_)) prepare(stopNow);
     cur = point(play);
     const s = story(cur),
       u = U,
@@ -1539,9 +1582,9 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     }
     acc += dt;
     let st = 0;
-    while (acc > 1 / 90 && st < 3) {
-      pool(locked() ? 0.978 : 0.955);
-      acc -= 1 / 90;
+    while (acc > STEP && st < 3) {
+      pool((locked() ? 0.978 : 0.955) ** (2 / RES));
+      acc -= STEP;
       st++;
     }
     if (st && still < 90) push();
@@ -1587,7 +1630,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     first = false;
     if (++frames > 20 && dt > Math.max(0.026, beat * 1.35)) slow += dt > 0.04 ? 3 : 1;
     else if (slow > 0) slow -= 0.3;
-    if (slow > 45 && (dpr > 0.8 || bloom.enabled)) {
+    if (slow > (lean ? 20 : 45) && (dpr > 0.8 || bloom.enabled)) {
       slow = 0;
       if (n - seen > 3e4) {
         ren.setAnimationLoop(null);
@@ -1608,7 +1651,7 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
       }
     }
   }
-  dpr = Math.min(devicePixelRatio, tall ? 1.8 : 1.6);
+  dpr = Math.min(devicePixelRatio, lean ? 1.4 : tall ? 1.8 : 1.6);
   size();
   addEventListener("resize", size, { signal });
   let wait = 0;
@@ -1624,14 +1667,15 @@ export async function startScene({ canvas, signal, stop, onReshape }: Options) {
     { signal },
   );
   hint();
-  beat = await cadence();
+  /* let the graphics chip get ready without freezing the page */
+  await ren.compileAsync(sc, cam);
   if (signal.aborted) return;
   last = performance.now();
   ren.setAnimationLoop(frame);
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       document.body.classList.add("ready");
-      Promise.all([WARD, SLOP, KNOW].map(load));
+      prepare(stopNow);
     }),
   );
 }
