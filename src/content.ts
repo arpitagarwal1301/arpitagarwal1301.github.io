@@ -1,7 +1,4 @@
-/**
- * Everything the site says lives here. Add, remove or reorder entries and the
- * park redraws itself: one lamp and one board per project, in this order.
- */
+/** Everything the site says lives here. Change words here, not in components. */
 
 export const person = {
   name: "Arpit Agarwal",
@@ -10,144 +7,84 @@ export const person = {
   linkedin: "https://www.linkedin.com/in/arpitagarwal1301",
   // A web copy of the résumé without the phone number. Regenerate it whenever the résumé changes.
   resume: "/resume/Arpit_Agarwal_Resume.pdf",
-  headline: ["Android engineer.", "Whole apps, shipped."],
-  intro:
-    "I build and ship native apps end to end. Ten years of Android in product companies, plus Mac and AI products of my own.",
+  headline: ["Android lead.", "Maker of Mac and AI tools."],
+  /** Spelled in keys on the first screen. Phones show the first word only. */
+  spelled: ["ARPIT", "AGARWAL"],
 };
 
-export interface Project {
-  id: string;
-  name: string;
-  line: string;
-  /** Decides how the screenshot is framed on the board. */
-  kind: "phone" | "desktop";
-  image: string;
-  platform: string;
-  version: string;
-  released: string;
-  href: string;
-}
-
-export const projects: Project[] = [
+/**
+ * The four products with a scene of their own, in page order. `lines` is what the page says first,
+ * and what it says once the scene has made its point. The scenes themselves are in src/keys/scene.ts.
+ */
+export const products = [
   {
-    id: "slopsensei",
-    name: "Slop Sensei",
-    line: "The code your AI wrote, taught back to you out loud.",
-    kind: "desktop",
-    image: "/work/slopsensei-lesson.webp",
-    platform: "VS Code and JetBrains plugin",
-    version: "0.8",
-    released: "December 2026",
-    href: "https://slopsensei.shipronin.com",
-  },
-  {
-    id: "knowit",
-    name: "Know It",
-    line: "The answer a YouTube title is hiding, in one line.",
-    kind: "desktop",
-    image: "/work/knowit-answer.webp",
-    platform: "Chrome extension",
-    version: "1.2",
-    released: "November 2026",
-    href: "https://knowit.shipronin.com",
-  },
-  {
-    id: "wardlume",
+    id: "ward",
     name: "Wardlume",
-    line: "Lock your Mac. Let the AI agents keep working.",
-    kind: "desktop",
-    image: "/work/wardlume-ward.webp",
-    platform: "macOS, Swift",
-    version: "1.9",
-    released: "October 2026",
+    lines: ["Your AI agent is working. Anyone can touch your Mac.", "Locked. The agent keeps going. Try to move a key."],
+    action: "Open Wardlume",
     href: "https://wardlume.shipronin.com",
   },
   {
-    id: "quickcrate",
-    name: "QuickCrate",
-    line: "A whole shopping app that works with no network.",
-    kind: "desktop",
-    image: "/work/quickcrate-screens.webp",
-    platform: "Android, Compose Multiplatform",
-    version: "1.0",
-    released: "July 2026",
-    href: "https://github.com/arpitagarwal1301/quickcrate",
+    id: "slop",
+    name: "Slop Sensei",
+    lines: ["Your AI wrote this. Do you understand it?", "Now you do. Step by step, out loud."],
+    action: "Open Slop Sensei",
+    href: "https://slopsensei.shipronin.com",
   },
   {
-    id: "permissionpilot",
+    id: "know",
+    name: "Know It",
+    lines: ["Every title is hiding something.", "One line. That is all you needed."],
+    action: "Open Know It",
+    href: "https://knowit.shipronin.com",
+  },
+  {
+    id: "pilot",
     name: "Permission Pilot",
-    line: "Permissions onboarding for Mac apps, ready to drop in.",
-    kind: "desktop",
-    image: "/work/permissionpilot-wizard.webp",
-    platform: "Swift package",
-    version: "0.3.1",
-    released: "September 2026",
+    lines: ["16 Mac permissions. One setup flow."],
+    action: "See the code",
     href: "https://github.com/arpitagarwal1301/PermissionPilot",
   },
-  {
-    id: "hoverask",
-    name: "HoverAsk",
-    line: "A voice assistant that floats above your Mac apps.",
-    kind: "desktop",
-    image: "/work/hoverask-app.webp",
-    platform: "macOS, Swift",
-    version: "1.2",
-    released: "June 2026",
-    href: "https://github.com/arpitagarwal1301/hoverask",
-  },
 ];
 
-/** Plaques on the fence, one in each stretch between lamps, oldest first. */
-export const milestones = [
-  { years: "2012 to 2016", text: "IIT Kharagpur, B.Tech" },
-  { years: "2016 to 2019", text: "First Android job, a trading app at Edelweiss" },
-  { years: "2019", text: "On-device vision at MyGate" },
-  { years: "2020", text: "Camera pipelines and Android TV at Cybernetyx" },
-  { years: "2021 to now", text: "Technical lead, Android, at Lenskart" },
-  { years: "2026", text: "Building Mac and AI products alone" },
-];
+export interface WorkItem {
+  name: string;
+  note: string;
+  href?: string;
+  /** Shows this screen standing in the keys. Without one, the keys spell the name. */
+  screen?: "quickcrate" | "hoverask";
+}
 
-/** Notes hidden behind the bushes. Hover or tap a bush to part the leaves. */
-export const secrets = [
-  "Kotlin and Jetpack Compose",
-  "Coroutines, Flow, Hilt",
-  "CameraX, ML Kit, NFC",
-  "Payments: UPI, cards, wallets",
-  "Swift and SwiftUI",
-  "Claude Code, Codex, Cursor",
-];
-
-export const statement =
-  "I take an app from first sketch to the store. Product, design, code and release, with one person accountable for all of it.";
-
-/** Copy for the day-to-night page. Projects come from `projects` above, so the night ring grows with the list. */
-/** What a client can hire me for. First drafts: edit freely, the section redraws itself. */
-export const services = {
-  eyebrow: "(03) Work with me",
-  title: ["What I can", "build for you."],
+/** The "More work" list. Add, remove or reorder entries freely. */
+export const more: { title: string; items: WorkItem[] } = {
+  title: "More work",
   items: [
-    { name: "Android apps, end to end", text: "From the first screen to the Play Store. Kotlin, Compose, payments, camera." },
-    { name: "Rescue and modernise", text: "Slow, crashing or stuck on old code. I find out why, fix it, and move it to Compose." },
-    { name: "Mac apps and AI tools", text: "Native Swift apps, browser extensions and AI features that ship, not demos." },
-    { name: "A second opinion", text: "Architecture and code reviews for your mobile team, or help hiring one." },
+    { name: "QuickCrate", note: "Android, offline", href: "https://github.com/arpitagarwal1301/quickcrate", screen: "quickcrate" },
+    { name: "HoverAsk", note: "Mac voice assistant", href: "https://github.com/arpitagarwal1301/hoverask", screen: "hoverask" },
+    { name: "Lenskart", note: "2021 to now" },
+    { name: "Cybernetyx", note: "2020" },
+    { name: "MyGate", note: "2019" },
+    { name: "Edelweiss", note: "2016 to 2019" },
+    { name: "IIT Kharagpur", note: "2012 to 2016" },
   ],
-  /** Shown above the contact form. Keep it true: update it when your calendar changes. */
-  availability: "Taking on one freelance project at a time. I reply within a day.",
 };
 
-export const dayNight = {
-  day: {
-    eyebrow: "(01) Day job",
-    title: ["By day I lead Android", "at Lenskart."],
-    text: "Ten years of Android in product companies. I own features from the first sketch to the Play Store, and I care how they feel in the hand.",
-  },
-  dusk: {
-    title: ["After hours,", "I build my own."],
-    text: "Mac apps, browser extensions and AI tools. Designed, built and shipped alone.",
-  },
-  night: { eyebrow: "(02) Night builds" },
-  contact: {
-    title: ["Got something", "to build?"],
-    text: "Tell me what you need. I'll tell you how I'd ship it.",
-  },
+export const contact = {
+  title: "Let’s build.",
+  /** Keep it true: update it when your calendar changes. */
+  text: "One freelance project at a time. I reply within a day.",
+  /** Spelled in keys on the last screen. */
+  spelled: "HELLO",
+};
+
+/** Small prompts in the bottom left corner. */
+export const hints = {
+  typeName: "Type your name. Go on.",
+  typeNameTouch: "Type your name",
+  typing: "The keys spell it. Keep typing.",
+  locked: "Click or type.",
+  lockedTouch: "Tap the keys.",
+  stopped: (n: number) => `${n} ${n === 1 ? "touch" : "touches"} stopped. Nothing got through.`,
+  enable: "Click Enable.",
+  enableTouch: "Tap Enable.",
 };

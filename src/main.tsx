@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "@fontsource-variable/google-sans-flex/opsz.css";
-import "./index.css";
+import "@fontsource-variable/archivo/wdth.css";
+import "./keys/keys.css";
 import App from "./App";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
