@@ -5,7 +5,7 @@
 
 _Last updated: 2026-12-16_
 
-## Status: the keyboard site is built on `work/keyboard-site`; not committed, not live
+## Status: the keyboard site is committed on `work/keyboard-site`; not pushed, not live
 
 - **Live (`main`):** the Day job / Night builds page at https://arpit.shipronin.com. Visitors did not like it.
 - **`work/keyboard-site`:** the new site, built from a mockup the user approved. The old page is in `parked/day-night/`.
@@ -14,11 +14,10 @@ _Last updated: 2026-12-16_
 
 ## Open TODOs
 
-1. User to review the local site, then commit, merge and go live.
+1. The user has approved the local site. Push, merge to `main` and go live when they say so.
 2. **Before going live:** the Know It clip shows two YouTubers' faces. Record one without them.
 3. **Before going live:** the Permission Pilot window is a redraw in `scene.ts` (`wizard`). The user should check it matches the app.
-4. `public/og.jpg`, the title and the description in `index.html` still say "Android engineer. Whole apps, shipped."
-5. Not checked: a real phone, Safari, Firefox, a mid-range Android.
+4. Not checked: a real phone, Safari, Firefox, a mid-range Android.
 
 ## Key decisions & rationale
 
