@@ -1,40 +1,40 @@
 # Architecture
 
-One page, one scroll: **Day job** on paper turns into **Night builds** under a navy sky. Words are DOM; the sky, the marquee and the glass phone are a fixed three.js canvas behind them.
+One page on a sea of 3D keycaps. Each product is a lit screen standing in the keys. Words are plain HTML; the sea is a fixed three.js canvas behind them.
 
 ## Files
 
 | Path | What it does |
 | --- | --- |
-| `index.html` | Static title, description and OG/Twitter tags (crawlers don't run JS). |
-| `src/main.tsx` | Loads the font and global CSS, mounts `App`. |
-| `src/App.tsx` | Renders `DayNight`. |
-| `src/index.css` | Reset, base type, global focus ring. |
-| `src/content.ts` | **All copy and data**: `person`, `projects`, `milestones`, `secrets` (skills), `services`, `dayNight`. |
-| `src/components/icons.tsx` | `Chevron`. |
-| `src/daynight/DayNight.tsx` | The page: header, hero, Day job, Dusk, Ring, Services, Contact, Switch. Also computes `night`. Holds `Lines` (mask-rise reveal), `Fade`, `CopyEmail`, the `Optional` error boundary. |
-| `src/daynight/Ring.tsx` | Night builds: project cards on a CSS 3D ring turned by scroll, with name, line and link for the card in front. |
-| `src/daynight/Sky.tsx` | Lazy three.js canvas: `Backdrop` (sky shader), `Stars`, `Headline` (canvas-texture marquee), `Phone` (glass `MeshTransmissionMaterial` with a night glow), studio `Environment`. |
-| `src/daynight/daynight.css` | Tokens and all styles for the page. |
-| `public/work/` | Project screenshots. |
+| `index.html` | Static title, description, OG/Twitter tags and `<noscript>` links (crawlers don't run JS). |
+| `src/main.tsx` | Loads the Archivo font and the CSS, mounts `App`. |
+| `src/content.ts` | **All copy**: `person`, `products`, `more`, `contact`, `hints`. |
+| `src/keys/KeyboardPage.tsx` | The page markup. Lazy-loads the scene, and restarts it when the window changes shape. |
+| `src/keys/scene.ts` | `startScene()`: keys, water, product screens, lens, scroll engine, typing and touch, frame loop. |
+| `src/keys/timeline.ts` | The nine stops, and how the story moves between them. |
+| `src/keys/shaders.ts` | Shared GLSL: one keycap, and what surfaces mirror. |
+| `src/keys/keys.css` | Tokens and all styles. |
+| `public/media/` | Product clips (`.mp4`) and stills (`.jpg`). A clip and its still share a name. |
 | `public/resume/` | Web résumé, phone number removed. |
-| `public/og.jpg` | 1200×630 link-preview image (JPEG, kept under 300 KB for WhatsApp). |
-| `parked/` | Rejected directions (Apple-style film, map journey, night park). Outside `src/`, so never built. |
+| `public/og.jpg` | 1200×630 link-preview image. |
+| `parked/` | Earlier directions. Outside `src/`, so never built. `day-night/` is the previous site. |
 
-## Data flow
+## Scroll
 
-1. **Scroll → `night`.** `DayNight` measures `#dusk` on every scroll and sets `night` (0→1, smoothstepped). `night > 0.5` sets `data-tone="night"`, which flips the CSS `--t-*` tokens.
-2. **`night` → 3D.** `Sky` reads `night` every frame: sky colours, star opacity, marquee colour, phone glow.
-3. **Sections → phone.** Each section has `data-anchor` (and `data-anchor-m` for narrow screens). `Phone` weights each anchor by how much of its section is on screen and damps towards the blend.
-4. **Scroll → ring.** `Ring` maps its own scroll progress through a spring to `rotateY`, and the nearest card becomes active.
+1. The page rests at nine **stops**. One swipe moves one stop: it starts the move, its speed drives it (up to 1.8×), and the scene finishes by itself. It never rests halfway. However hard the swipe, it is still one stop: leftover momentum is ignored, and a stop stays up for 0.5 s (`HOLD`) before the next can start.
+2. `steer()` turns scrolling into `play` (0 to 8). `point(play)` in `timeline.ts` turns that into a place in the story, and `story()` says what the picture should be there.
+3. Wheels and trackpads are read from their own events, because the scrollbar stops at its ends and the hand does not. Fingers and keys are read from the page. The picture is never tied to the scrollbar. It is lined up quietly once the hand is off.
+
+## The sea
+
+- The keys are one instanced mesh. A height field on the CPU (`poke`, `pool`, `push`) makes the ripples.
+- The grid is cut for three window shapes: phone, narrow, wide. When a resize crosses a shape, `onReshape` makes `KeyboardPage` mount a new canvas and start again at the same stop. Without this, a window opened narrow and then widened shows a vertical strip of keys.
+- Words are drawn to a canvas and read back as a mask of raised keys.
 
 ## Loading and failure
 
-- `Sky` is `React.lazy`, so the words paint before three.js (about 250 KB gzipped) arrives.
-- `Sky` sits in `Optional`, an error boundary that renders nothing on failure: no WebGL, a blocked GPU or a failed download leaves a working page. The body background turns navy at night, so night text stays readable without the canvas.
-- The hero `h1` is visible text until `Sky` reports its first frame, then fades so the 3D marquee takes over.
-
-## Motion
-
-- `MotionConfig reducedMotion="user"` disables transform animations for people who ask for less motion. JS scrolls use `behavior: "auto"` then, and the phone stops drifting.
-- Reveals: `Lines` (parent `whileInView` + child variants) and `Fade`. The switch knob is a spring that stretches with its own velocity.
+- The words render first; `scene.ts` is a separate chunk (about 150 KB gzipped). Clips load after the first frame, with stills in their place.
+- `body.live` is set only when the scene runs. Without WebGL the page is plain sticky sections, all captions showing.
+- Every listener and fetch takes the `AbortSignal` given to `startScene`. Aborting it frees the WebGL context.
+- Slow machines get a lower resolution, then no bloom or shadows. `cadence()` first checks that the browser itself isn't capped (a low battery gives 30 fps).
+- With reduced motion, scenes switch at once and the water is still.

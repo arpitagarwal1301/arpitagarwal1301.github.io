@@ -1,10 +1,6 @@
-import DayNight from "./daynight/DayNight";
+import KeyboardPage from "./keys/KeyboardPage";
 
-/** One page: Day job by day, Night builds by night. Earlier directions live in /parked, outside the build. */
+/** One page on a sea of keycaps. Earlier directions live in /parked, outside the build. */
 export default function App() {
-  return (
-    <div id="top">
-      <DayNight />
-    </div>
-  );
+  return <KeyboardPage />;
 }
